@@ -1,0 +1,19 @@
+{
+  "name": "wishlist",
+  "version": "1.0.0",
+  "description": "A self-hosted wishlist tracker with Docker support",
+  "main": "server.js",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1",
+    "seed": "node seed.js"
+  },
+  "keywords": [],
+  "author": "Tragarden and Claude",
+  "license": "MIT",
+  "type": "commonjs",
+  "dependencies": {
+    "better-sqlite3": "^12.8.0",
+    "express": "^5.2.1",
+    "express-rate-limit": "^8.3.2"
+  }
+}

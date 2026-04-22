@@ -1,0 +1,324 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Hardware Wishlist</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:system-ui,sans-serif;background:#0f0f0f;color:#e0e0e0;padding:1.5rem}
+h1{font-size:18px;font-weight:500;margin-bottom:1.5rem}
+.metrics{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:1.5rem}
+.metric{background:#1a1a1a;border-radius:8px;padding:.875rem 1rem;border:0.5px solid #2a2a2a}
+.metric-label{font-size:12px;color:#888;margin-bottom:4px}
+.metric-value{font-size:20px;font-weight:500}
+.controls{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:1rem}
+.controls select,.controls input{font-size:13px;padding:6px 10px;height:32px;background:#1a1a1a;border:0.5px solid #2a2a2a;color:#e0e0e0;border-radius:6px}
+.controls input{flex:1;min-width:160px}
+.btn{font-size:13px;padding:6px 14px;height:32px;cursor:pointer;background:#1a1a1a;border:0.5px solid #2a2a2a;border-radius:6px;color:#e0e0e0}
+.btn:hover{background:#2a2a2a}
+.btn-primary{background:#e0e0e0;color:#0f0f0f;border:none;font-weight:500}
+.btn-primary:hover{background:#ccc}
+.table-wrap{border:0.5px solid #2a2a2a;border-radius:10px;overflow:hidden}
+table{width:100%;border-collapse:collapse;font-size:13px;table-layout:fixed}
+th{background:#1a1a1a;padding:10px 12px;text-align:left;font-weight:500;font-size:12px;color:#888;border-bottom:0.5px solid #2a2a2a;cursor:pointer}
+th:hover{color:#e0e0e0}
+td{padding:10px 12px;border-bottom:0.5px solid #1a1a1a;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+tr:last-child td{border-bottom:none}
+tr:hover td{background:#1a1a1a}
+.badge{display:inline-block;padding:2px 8px;border-radius:4px;font-size:11px;font-weight:500}
+.p-High{background:#3a1a1a;color:#f87171}
+.p-Medium{background:#2a2000;color:#fbbf24}
+.p-Low{background:#0f2a0f;color:#4ade80}
+.s-Wishlist{background:#1a1a2a;color:#818cf8}
+.s-Watching{background:#1a2a2a;color:#34d399}
+.s-Purchased{background:#0f2a0f;color:#4ade80}
+.cat-badge{background:#1a1a1a;color:#888;padding:2px 7px;border-radius:4px;font-size:11px;border:0.5px solid #2a2a2a}
+.action-btn{background:none;border:none;cursor:pointer;color:#666;font-size:12px;padding:2px 6px;border-radius:4px}
+.action-btn:hover{background:#2a2a2a;color:#e0e0e0}
+.modal-bg{display:none;position:fixed;inset:0;background:rgba(0,0,0,0.7);z-index:100;align-items:center;justify-content:center}
+.modal-bg.open{display:flex}
+.modal{background:#1a1a1a;border:0.5px solid #2a2a2a;border-radius:12px;padding:1.5rem;width:100%;max-width:480px;max-height:90vh;overflow-y:auto}
+.modal h3{font-size:16px;font-weight:500;margin-bottom:1rem}
+.field{margin-bottom:12px}
+.field label{display:block;font-size:12px;color:#888;margin-bottom:4px}
+.field input,.field select,.field textarea{width:100%;font-size:13px;background:#0f0f0f;border:0.5px solid #2a2a2a;color:#e0e0e0;border-radius:6px;padding:6px 10px}
+.field textarea{height:64px;resize:vertical}
+.modal-btns{display:flex;gap:8px;justify-content:flex-end;margin-top:1rem}
+.empty{text-align:center;padding:2rem;color:#666;font-size:13px}
+col.c-name{width:22%}col.c-cat{width:16%}col.c-pri{width:9%}
+col.c-price{width:10%}col.c-ret{width:11%}col.c-status{width:11%}
+col.c-links{width:11%}col.c-actions{width:10%}
+</style>
+</head>
+<body>
+<h1>Hardware wishlist</h1>
+<div class="metrics">
+  <div class="metric"><div class="metric-label">Total items</div><div class="metric-value" id="m-total">0</div></div>
+  <div class="metric"><div class="metric-label">Est. total spend</div><div class="metric-value" id="m-spend">$0</div></div>
+  <div class="metric"><div class="metric-label">High priority</div><div class="metric-value" id="m-high">0</div></div>
+  <div class="metric"><div class="metric-label">Purchased</div><div class="metric-value" id="m-purchased">0</div></div>
+</div>
+<div class="controls">
+  <input type="text" id="search" placeholder="Search items..." oninput="render()">
+  <select id="f-cat" onchange="render()">
+    <option value="">All categories</option>
+    <option>Networking/Infrastructure</option>
+    <option>Display/Peripherals</option>
+    <option>Security/Cameras</option>
+    <option>Storage/Compute</option>
+    <option>Gaming/Entertainment</option>
+    <option>Security/Learning</option>
+    <option>DIY/Projects</option>
+  </select>
+  <select id="f-pri" onchange="render()">
+    <option value="">All priorities</option>
+    <option>High</option><option>Medium</option><option>Low</option>
+  </select>
+  <select id="f-status" onchange="render()">
+    <option value="">All statuses</option>
+    <option>Wishlist</option><option>Watching</option><option>Purchased</option>
+  </select>
+  <button class="btn" onclick="openAdd()">+ Add item</button>
+</div>
+<div class="table-wrap">
+<table>
+  <colgroup>
+    <col class="c-name"><col class="c-cat"><col class="c-pri">
+    <col class="c-price"><col class="c-ret"><col class="c-status">
+    <col class="c-links"><col class="c-actions">
+  </colgroup>
+  <thead><tr>
+    <th onclick="setSort('name')">Name <span id="s-name"></span></th>
+    <th onclick="setSort('category')">Category <span id="s-category"></span></th>
+    <th onclick="setSort('priority')">Priority <span id="s-priority"></span></th>
+    <th onclick="setSort('price')">Price <span id="s-price"></span></th>
+    <th onclick="setSort('retailer')">Retailer <span id="s-retailer"></span></th>
+    <th onclick="setSort('status')">Status <span id="s-status"></span></th>
+    <th>Links</th>
+    <th></th>
+  </tr></thead>
+  <tbody id="tbody"></tbody>
+</table>
+</div>
+
+<div class="modal-bg" id="modal">
+  <div class="modal">
+    <h3 id="modal-title">Add item</h3>
+    <div class="field"><label>Name</label><input id="f-name" type="text"></div>
+    <div class="field"><label>Category</label>
+      <select id="f-category">
+        <option>Networking/Infrastructure</option>
+        <option>Display/Peripherals</option>
+        <option>Security/Cameras</option>
+        <option>Storage/Compute</option>
+        <option>Gaming/Entertainment</option>
+        <option>Security/Learning</option>
+        <option>DIY/Projects</option>
+      </select>
+    </div>
+    <div class="field"><label>Priority</label>
+      <select id="f-priority"><option>High</option><option>Medium</option><option>Low</option></select>
+    </div>
+    <div class="field"><label>Est. price ($)</label><input id="f-price" type="number"></div>
+    <div class="field"><label>Retailer</label>
+      <select id="f-retailer">
+        <option>Amazon</option><option>MicroCenter</option><option>BestBuy</option>
+        <option>Newegg</option><option>Dell</option><option>UniFi Store</option><option>Other</option>
+      </select>
+    </div>
+    <div class="field"><label>Status</label>
+      <select id="f-statusf"><option>Wishlist</option><option>Watching</option><option>Purchased</option></select>
+    </div>
+    <div class="field"><label>Product URL</label><input id="f-url" type="text"></div>
+    <div class="field"><label>CamelCamelCamel URL</label><input id="f-camel" type="text"></div>
+    <div class="field"><label>Notes</label><textarea id="f-notes"></textarea></div>
+    <div class="modal-btns">
+      <button class="btn" onclick="closeModal()">Cancel</button>
+      <button class="btn btn-primary" onclick="saveItem()">Save</button>
+    </div>
+  </div>
+</div>
+
+<script>
+let items = []
+let sortKey = 'priority'
+let sortDir = 1
+let editId = null
+
+function safeUrl(url) {
+  try {
+    const u = new URL(url)
+    return (u.protocol === 'https:' || u.protocol === 'http:') ? url : null
+  } catch { return null }
+}
+
+function esc(str) {
+  return (str || '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;')
+}
+
+const priOrder = {High:0,Medium:1,Low:2}
+const statusOrder = {Wishlist:0,Watching:1,Purchased:2}
+
+async function loadItems() {
+  try {
+    const res = await fetch('/items')
+    if (!res.ok) throw new Error(`Server returned ${res.status}`)
+    items = await res.json()
+    render()
+  } catch (err) {
+    document.getElementById('tbody').innerHTML =
+      `<tr><td colspan="8" class="empty">Could not load items: ${esc(err.message)}</td></tr>`
+  }
+}
+
+function filtered() {
+  const q = document.getElementById('search').value.toLowerCase()
+  const fc = document.getElementById('f-cat').value
+  const fp = document.getElementById('f-pri').value
+  const fs = document.getElementById('f-status').value
+  return items.filter(i => {
+    if(q && !i.name.toLowerCase().includes(q) && !(i.notes||'').toLowerCase().includes(q)) return false
+    if(fc && i.category !== fc) return false
+    if(fp && i.priority !== fp) return false
+    if(fs && i.status !== fs) return false
+    return true
+  })
+}
+
+function sorted(arr) {
+  return [...arr].sort((a,b) => {
+    let av=a[sortKey], bv=b[sortKey]
+    if(sortKey==='priority'){av=priOrder[av];bv=priOrder[bv]}
+    else if(sortKey==='status'){av=statusOrder[av];bv=statusOrder[bv]}
+    else if(sortKey==='price'){av=Number(av)||0;bv=Number(bv)||0}
+    else{av=(av||'').toString().toLowerCase();bv=(bv||'').toString().toLowerCase()}
+    if(av<bv) return -1*sortDir
+    if(av>bv) return 1*sortDir
+    return 0
+  })
+}
+
+function setSort(k) {
+  if(sortKey===k) sortDir*=-1
+  else{sortKey=k;sortDir=1}
+  render()
+}
+
+function render() {
+  const rows = sorted(filtered())
+  const tbody = document.getElementById('tbody')
+  ;['name','category','priority','price','retailer','status'].forEach(k => {
+    const el = document.getElementById('s-'+k)
+    if(el) el.textContent = sortKey===k ? (sortDir===1?'↑':'↓') : ''
+  })
+  const spend = items.filter(i=>i.status!=='Purchased').reduce((s,i)=>s+(Number(i.price)||0),0)
+  document.getElementById('m-total').textContent = items.length
+  document.getElementById('m-spend').textContent = '$'+spend.toLocaleString()
+  document.getElementById('m-high').textContent = items.filter(i=>i.priority==='High'&&i.status!=='Purchased').length
+  document.getElementById('m-purchased').textContent = items.filter(i=>i.status==='Purchased').length
+  if(!rows.length){
+    tbody.innerHTML = '<tr><td colspan="8" class="empty">No items match your filters</td></tr>'
+    return
+  }
+  tbody.innerHTML = rows.map(i => {
+    const price = i.price ? '$'+Number(i.price).toLocaleString() : '—'
+    const u = safeUrl(i.url), c = safeUrl(i.camel)
+    const links = [
+      u ? `<a href="${u}" style="color:#818cf8;font-size:12px">↗ Page</a>` : '',
+      c ? `<a href="${c}" style="color:#818cf8;font-size:12px">↗ CCC</a>` : ''
+    ].filter(Boolean).join(' ')
+    const shortCat = i.category ? i.category.split('/')[0] : ''
+    return `<tr>
+      <td title="${esc(i.notes)}">${esc(i.name)}</td>
+      <td><span class="cat-badge">${shortCat}</span></td>
+      <td><span class="badge p-${i.priority}">${i.priority}</span></td>
+      <td>${price}</td>
+      <td>${i.retailer||'—'}</td>
+      <td><span class="badge s-${i.status}">${i.status}</span></td>
+      <td>${links||'—'}</td>
+      <td>
+        <button class="action-btn" onclick="openEdit(${i.id})">Edit</button>
+        <button class="action-btn" onclick="deleteItem(${i.id})">✕</button>
+      </td>
+    </tr>`
+  }).join('')
+}
+
+function openAdd() {
+  editId = null
+  document.getElementById('modal-title').textContent = 'Add item'
+  ;['f-name','f-price','f-url','f-camel','f-notes'].forEach(id => document.getElementById(id).value = '')
+  document.getElementById('f-category').value = 'Networking/Infrastructure'
+  document.getElementById('f-priority').value = 'Medium'
+  document.getElementById('f-retailer').value = 'Amazon'
+  document.getElementById('f-statusf').value = 'Wishlist'
+  document.getElementById('modal').classList.add('open')
+}
+
+function openEdit(id) {
+  const item = items.find(i => i.id === id)
+  if(!item) return
+  editId = id
+  document.getElementById('modal-title').textContent = 'Edit item'
+  document.getElementById('f-name').value = item.name
+  document.getElementById('f-category').value = item.category
+  document.getElementById('f-priority').value = item.priority
+  document.getElementById('f-price').value = item.price||''
+  document.getElementById('f-retailer').value = item.retailer
+  document.getElementById('f-statusf').value = item.status
+  document.getElementById('f-url').value = item.url||''
+  document.getElementById('f-camel').value = item.camel||''
+  document.getElementById('f-notes').value = item.notes||''
+  document.getElementById('modal').classList.add('open')
+}
+
+function closeModal() {
+  document.getElementById('modal').classList.remove('open')
+}
+
+async function saveItem() {
+  const name = document.getElementById('f-name').value.trim()
+  if(!name) return
+  const data = {
+    name,
+    category: document.getElementById('f-category').value,
+    priority: document.getElementById('f-priority').value,
+    price: Number(document.getElementById('f-price').value)||0,
+    retailer: document.getElementById('f-retailer').value,
+    status: document.getElementById('f-statusf').value,
+    url: document.getElementById('f-url').value.trim(),
+    camel: document.getElementById('f-camel').value.trim(),
+    notes: document.getElementById('f-notes').value.trim()
+  }
+  try {
+    const res = await fetch(editId ? `/items/${editId}` : '/items', {
+      method: editId ? 'PUT' : 'POST',
+      headers: {'Content-Type':'application/json'},
+      body: JSON.stringify(data)
+    })
+    if (!res.ok) {
+      const body = await res.json().catch(() => ({}))
+      alert('Save failed: ' + (body.errors?.join(', ') || body.error || res.status))
+      return
+    }
+    closeModal()
+    loadItems()
+  } catch (err) {
+    alert('Save failed: ' + err.message)
+  }
+}
+
+async function deleteItem(id) {
+  await fetch(`/items/${id}`, { method: 'DELETE' })
+  loadItems()
+}
+
+document.getElementById('modal').addEventListener('click', function(e) {
+  if(e.target === this) closeModal()
+})
+
+loadItems()
+</script>
+</body>
+</html>
